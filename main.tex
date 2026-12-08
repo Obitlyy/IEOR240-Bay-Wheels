@@ -1,0 +1,260 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{float}
+\usepackage{longtable,array}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+\graphicspath{{figures/}{../figures/}}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+
+% Red placeholders: search for TODO before submitting.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Planning for the Day You Cannot See:\\ Stochastic Overnight Rebalancing for Bay Wheels Bike Share}
+\author{\todo{Group member names} \\ IEOR 240, Fall 2026}
+\date{\textbf{Video:} \todo{paste Box / Google Drive share link here}}
+
+\begin{document}
+\makeatletter\renewcommand{\@maketitle}{\begin{center}{\Large\bfseries\@title\par}\vspace{4pt}{\normalsize\@author\par}\vspace{2pt}{\normalsize\@date\par}\end{center}\vspace{2pt}}\makeatother
+\maketitle
+
+\begin{abstract}
+Planning against a sample of past days, rather than their average, lowers the cost of overnight bike rebalancing. We study 166 Bay Wheels stations in the East Bay using 1.76 million trips from September to November 2026. In a 28-day out-of-sample replay, a deterministic min-cost flow LP based on average demand cuts daily cost from \$620 without rebalancing to \$247. A two-stage stochastic program, solved by Sample Average Approximation (SAA) using 20 historical days, lowers that cost to \$217 (12\% less) while moving fewer bikes. When lost trips cost more, the deterministic plan changes little. SAA moves more bikes to protect stations where demand varies more from day to day.
+\end{abstract}
+
+\section{Problem and motivation}
+
+Commuter trips create an inventory imbalance across Bay Wheels stations. On weekday mornings, commuters take bikes from residential stations in the Berkeley hills and North Oakland and return them near BART and downtown. The flow reverses in the evening. Riders cannot pick up a bike at an empty station and must find another dock if their return station is full. During overnight \emph{rebalancing}, trucks move bikes from stations expected to have a surplus to stations expected to run short.
+
+The decision has two features that make it an optimization problem rather than a rule of thumb. First, moves compete for a limited budget: each bike moved costs labor and truck distance, so the operator must choose which shortages are worth fixing. Second, tomorrow's demand is uncertain. A station may run empty by 9 a.m. on half of all weekdays and be fine on the other half. A plan built on the \emph{average} day treats that station as mildly short and under-protects it.
+
+We use tonight's inventory and past demand to choose moves that minimize moving costs and the penalties for lost trips tomorrow. Our course baseline is a deterministic min-cost flow LP. Our non-class method is a two-stage stochastic program solved by Sample Average Approximation (SAA). We replay real trips day by day to measure each policy's cost under the same rules.
+
+\section{Data}
+
+All inputs are public Bay Wheels data. We use the monthly trip records for September, October, and November 2026 (1,755,512 trips; each record has start and end time, start and end station ID, and coordinates) and the GBFS station feed for dock capacities. We keep docked stations inside a bounding box around Berkeley, Emeryville, and Oakland and drop stations with fewer than 30 trip events over the three months, leaving \(|N| = 166\) stations with a mean capacity of 20.5 docks. All 166 capacities match a GBFS station by its short code. Road distance \(d_{ij}\) is the haversine distance times a detour factor of 1.3.
+
+\textbf{From trips to two numbers per station-day.} The key modeling step is to compress one day of trips into two integers per station. For station \(i\) on day \(\omega\), replay that day's departures (\(-1\)) and arrivals (\(+1\)) in time order; the running total is the cumulative net flow \(f_i^\omega(t)\). Define
+
+\[
+L_i^\omega = \max\Big(0,\, -\min_t f_i^\omega(t)\Big), \qquad U_i^\omega = C_i - \max\Big(0,\, \max_t f_i^\omega(t)\Big), \tag{1}
+\]
+
+where \(C_i\) is the dock capacity. \(L_i^\omega\) is the fewest bikes station \(i\) needs at the start of the day never to run empty; \(U_i^\omega\) is the most it can hold at the start and never fill up. Treating each station on its own, if the starting inventory \(y_i\) is below \(L_i^\omega\), then \(L_i^\omega - y_i\) pickups fail, and if \(y_i\) exceeds \(U_i^\omega\), then \(y_i - U_i^\omega\) returns find a full dock. The shortage count is exact for a station that only runs empty; in general both counts are approximations, because overflowing bikes stay at the station and a lost pickup also cancels an arrival elsewhere. This is what makes the lost-trip penalties in our models linear, and it is why we evaluate every policy by full trip replay (Section 4). Over the 92 days, the average station needs \(L = 2.6\) bikes at the start of the day, but on 2.1\% of station-days it needs more than half its capacity.
+
+\section{Models}
+
+\textbf{Notation.} \(A \subseteq N \times N\) is the set of allowed moves (pairs \(i \neq j\) with \(d_{ij} \le R = 5\text{ km}\)). Moving one bike from \(i\) to \(j\) costs \(c_{ij} = h + \kappa d_{ij}\) (handling \(h = \$1\) plus \(\kappa = \$0.50\) per km). Each lost pickup costs \(p_e = \$4\) and each lost return \(p_f = \$2\) (lower, since e-bikes can be locked to a nearby rack). The crew can move at most \(B = 150\) bikes per night, and \(s_i\) is the number of bikes at station \(i\) tonight. Decisions are \(x_{ij} \ge 0\) (bikes moved from \(i\) to \(j\)) and \(y_i\) (bikes at \(i\) when the day starts). All parameter values are our own assumptions; Section 5 varies the ones that matter.
+
+\subsection{Deterministic model: min-cost flow LP}
+
+The deterministic (``expected value'', EV) model plans against one forecast \((\bar L_i, \bar U_i)\): the average of \(L\) and \(U\) over the last \(K\) days of the same type (weekday or weekend), rounded to integers.
+
+\[
+\begin{aligned}
+\min_{x,y,e,g}\quad & \sum_{(i,j)\in A} c_{ij}\,x_{ij} \;+\; \sum_{i\in N}\big(p_e\,e_i + p_f\,g_i\big) \\
+\text{s.t.}\quad & y_i + \sum_{j:(i,j)\in A} x_{ij} - \sum_{j:(j,i)\in A} x_{ji} = s_i && \forall i\in N \quad\text{(flow conservation)} \\
+& e_i \ge \bar L_i - y_i,\qquad g_i \ge y_i - \bar U_i && \forall i\in N \quad\text{(shortage, overflow)} \\
+& \textstyle\sum_{(i,j)\in A} x_{ij} \le B && \text{(crew capacity)} \\
+& 0 \le y_i \le \max(C_i, s_i),\quad x_{ij}, e_i, g_i \ge 0. 
+\end{aligned} \tag{2}
+\]
+
+Each station is a node with supply \(s_i\). A bike either travels along a move arc (cost \(c_{ij}\)) or leaves to a sink through ``arc'' \(y_i\), whose cost \(p_e(\bar L_i - y_i)^+ + p_f(y_i - \bar U_i)^+\) is convex and piecewise linear with integer breakpoints. Splitting it into parallel arcs with constant costs gives a standard min-cost flow network plus one side constraint (crew capacity). When the crew limit does not bind, as in our base case, the problem is a pure min-cost flow problem with integer data, so the LP has an integral optimal solution and no branch and bound is needed. When the limit binds, integrality is no longer guaranteed in theory, so the code checks the solution numerically after each solve. The upper bound \(\max(C_i, s_i)\) lets an overfull station (from bikes locked to nearby racks overnight) stay overfull when moving bikes is not worth it, so \(x = 0,\ y = s\) is always feasible. The dual price of the crew constraint is the cost saved by moving one more bike per night.
+
+\subsection{Stochastic model: two-stage SAA (non-class method)}
+
+The flaw of the EV model is that it sees only the average day. The stochastic model separates what is decided tonight from what happens tomorrow. The moves \(x\) and starting inventories \(y\) are \emph{first-stage} decisions, made before demand is known. Once the day plays out as scenario \(\omega\), lost pickups and returns follow as the \emph{second-stage} recourse. The true objective is
+
+\[
+\min_{x,y}\; \sum_{(i,j)\in A} c_{ij}x_{ij} + \mathbb{E}_\omega\Big[\sum_{i\in N} p_e\,(L_i^\omega - y_i)^+ + p_f\,(y_i - U_i^\omega)^+\Big]. \tag{3}
+\]
+
+The distribution of \((L^\omega, U^\omega)\) is unknown, but we observe past days. Sample Average Approximation \cite{kleywegt2002} replaces the expectation by an average over \(K\) observed days \(\Omega = \{\omega_1, \dots, \omega_K\}\), here the \(K\) most recent days of the same type before the day being planned. The result is a single LP (the \emph{extensive form}):
+
+\[
+\begin{aligned}
+\min\quad & \sum_{(i,j)\in A} c_{ij}\,x_{ij} \;+\; \frac{1}{K}\sum_{\omega\in\Omega}\sum_{i\in N}\big(p_e\,e_i^\omega + p_f\,g_i^\omega\big) \\
+\text{s.t.}\quad & \text{flow conservation, crew capacity and bounds on } y \text{ as in (2)}, \\
+& e_i^\omega \ge L_i^\omega - y_i,\quad g_i^\omega \ge y_i - U_i^\omega,\quad e_i^\omega, g_i^\omega \ge 0 && \forall i\in N,\ \omega\in\Omega. 
+\end{aligned} \tag{4}
+\]
+
+The EV model is the special case \(K = 1\) with the averaged scenario. SAA preserves the network structure: station \(i\)'s sink-arc cost becomes an average of \(K\) convex piecewise-linear functions with integer breakpoints, which is still convex and piecewise linear with integer breakpoints, so the LP again has an integral optimal solution whenever the crew constraint does not bind. With \(|A| = 13{,}286\) arcs and \(K = 20\), the LP has \(|A| + |N|(1 + 2K) = 20{,}092\) variables and 6,807 constraints and solves in about 0.03 s.
+
+\textbf{Why SAA should help: a newsvendor view.} Ignore move costs and look at one station. Adding one bike to \(y_i\) saves \(p_e\) in every scenario where the station would run empty (\(L_i^\omega > y_i\)) and costs \(p_f\) in every scenario where it would overflow (\(U_i^\omega < y_i\)). SAA therefore stocks station \(i\) until \(p_e\,\hat P(L_i > y_i) \approx p_f\,\hat P(U_i < y_i)\) under the empirical distribution, which is a newsvendor critical-fractile rule. Volatile stations get a safety buffer, and the buffer grows with \(p_e\). By contrast, the EV model sees a single number \(\bar L_i\): it moves bikes until \(y_i = \bar L_i\) once the penalty exceeds the move cost and stops there, regardless of how large the penalty becomes. We test this prediction in Section 5.3.
+
+\section{Evaluation: rolling replay of real trips}
+
+We do not score a plan by its own LP objective, because the per-station bounds ignore interactions between stations and only approximate days when a station runs both empty and full. Instead, we replay real trips in chronological order. The test period is the last 28 days of data (November 3--30, 2026). We build each historical scenario set using only days before the day being planned. Each test day has three steps:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Night.} The policy sees its current inventory \(s\) and the \(K\) previous same-type days, solves its LP, and moves bikes (rounded down to whole bikes if needed; in practice, the LP solutions were already integral).
+\item
+  \textbf{Day.} Real trips are replayed one by one in time order. A departure from an empty station is a lost pickup, and that trip's arrival is cancelled. An arrival at a full station is a lost return; the bike stays at that station, locked to a nearby rack (so end-of-day inventory can exceed \(C_i\)).
+\item
+  \textbf{Carry over.} End-of-day inventory becomes the next night's \(s\). Every policy starts the test period from the same initial state, with all stations half full.
+\end{enumerate}
+
+We compare four policies: \textbf{no rebalancing}; \textbf{EV}, the deterministic model; \textbf{SAA} with \(K = 20\); and an \textbf{oracle} that solves the same LP with the test day's own \(L\) and \(U\) (perfect information). In the standard terminology of stochastic programming \cite{birge2011}, the value of the stochastic solution is \(\text{VSS} = \text{cost}(\text{EV}) - \text{cost}(\text{SAA})\), and \(\text{EVPI} = \text{cost}(\text{SAA}) - \text{cost}(\text{oracle})\) measures what a perfect forecast would still add. Because the replay is rolling, the one-day oracle is a strong benchmark rather than a proven lower bound.
+
+\section{Results}
+
+\subsection{SAA beats the deterministic plan by \$30 per day}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & Bikes moved & Move cost & Lost pickups & Lost returns & Total cost \\
+ & (per night) & (\$/day) & (per day) & (per day) & (\$/day) \\
+\midrule
+No rebalancing & 0.0 & 0.00 & 76.5 & 157.2 & 620.50 \\
+Deterministic (EV) & 52.5 & 82.90 & 23.6 & 35.1 & 247.40 \\
+SAA ($K=20$) & 47.4 & 79.15 & 16.3 & 36.4 & \textbf{217.08} \\
+Oracle & 53.1 & 87.19 & 0.0 & 0.1 & 87.47 \\
+\bottomrule
+\end{tabular}
+\caption{Average daily outcome over the 28 test days (Nov 3--30, 2026), 166 East Bay stations. \(\text{VSS} = \$30.32\)/day; \(\text{EVPI} = \$129.61\)/day.}
+\end{table}
+
+Table 1 and Figure 1 show how rebalancing changes daily costs. EV cuts daily cost by 60\%, from \$620.50 to \$247.40, by reducing failed pickups and returns. SAA saves another \$30.32 per day (12.3\%) and moves fewer bikes (47.4 vs.~52.5 per night). Lost pickups account for most of the savings. They fall by 31\% (23.6 to 16.3 per day), while lost returns change little. SAA sends bikes to stations likely to run short on some days, even when they have enough bikes on an average day. SAA is cheaper than EV on 21 of the 28 test days (Figure A1 in Appendix B).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{fig1_policy_cost.png}
+\caption{Average daily cost by policy, split into moving cost and penalties for lost pickups (\(p_e=\$4\)) and lost returns (\(p_f=\$2\)).}
+\end{figure}
+
+The oracle shows how much room is left: knowing tomorrow's demand exactly would cut cost to \$87.47, so EVPI is \$129.61 per day. Most of the remaining loss is therefore a forecasting problem, not an optimization problem.
+
+\subsection{Five historical days are enough}
+
+The largest SAA gains come from the first few historical scenarios (Figure A2, Appendix C). With \(K = 1\), both models plan against the most recent same-type day and cost \$296.59 per day. SAA falls to \$223.05 at \(K = 5\), then drops more slowly (\$217.08 at \(K = 20\), \$215.81 at \(K = 40\)). EV improves less, from \$254.75 at \(K = 3\) to \$240.60 at \(K = 40\). The extra days improve EV's estimate of average demand, while SAA also uses the variation across those days. On weekend test days, \(K = 40\) is capped by the available history (18 to 25 same-type days).
+
+\subsection{The deterministic plan ignores the cost of a lost trip}
+
+SAA responds to higher penalties by moving more bikes, while EV's plan changes little (Figure 2). As \(p_e\) rises from \$4 to \$16 (with \(p_f = p_e/2\)), EV moves about 52 bikes per night. Once the penalty exceeds the cost of a move, EV covers the average shortage and stops. SAA moves 47, 67, and then 85 bikes to protect against larger shortages on some days. VSS rises from \$1.04 per day at \(p_e = \$2\) to \$30.32, \$146.20, and \$358.83 at \(p_e = \$4, \$8, \$16\). At \(p_e = \$2\), SAA moves 22 bikes and EV moves 39, with nearly the same total cost. When lost trips are cheap, many of EV's moves save too little to cover their cost.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig5_penalty.png}
+\caption{As the lost-pickup penalty \(p_e\) rises (with \(p_f=p_e/2\)), EV moves about the same number of bikes once the penalty exceeds the typical move cost. SAA moves more bikes. The left panel shows moves per night, and the right panel shows VSS, the daily saving of SAA over EV.}
+\end{figure}
+
+\subsection{Crew capacity and its shadow price}
+
+Extra crew capacity is most valuable when capacity is tight. Without a binding limit, both policies move 45 to 55 bikes per night. The crew constraint never binds for \(B \ge 100\), and Figure 3 varies \(B\) from 10 to 100. On nights when the constraint binds, EV's mean shadow price falls from \$4.08 per extra bike at \(B = 10\) to \$1.59 at \(B = 40\). SAA's falls from \$2.72 to \$0.45. SAA weights the value of an extra bike by the chance of a shortage at its destination, while EV treats every shortage in its average-day forecast as certain.
+
+An extra bike of capacity saves more in the replay than the nightly LP's shadow price suggests. Raising \(B\) from 10 to 20 lowers SAA's replayed cost by \$115.48 per day, about \$11.55 per extra bike. Raising it from 20 to 30 saves \$9.29 per bike. Moves keep helping on later days because bikes carry over in station inventories, but the nightly LP values them for the next day only.
+
+SAA costs less than EV at every capacity on this grid. The daily savings are small under tight limits: \$16.06 at \(B = 10\), \$6.19 at \(B = 20\), and \$0.96 at \(B = 30\). They rise to \$14.54 at \(B = 50\) and \$23.32 at \(B = 60\) as the limit eases. With few moves, both models send bikes to the same stations that often run short. With more capacity, SAA can choose where to hold extra bikes. In a separate run at \(B = 25\), SAA cost \$13.96 per day more than EV. This exception limits what we can conclude about tight capacity.
+
+EV is cheapest at \(B = 50\), at \$235.83 per day versus \$247.40 without a binding limit. The cap cuts moves that EV's average-day forecast treats as necessary. At \(B = 10\), the oracle costs \$7.66 per day more than SAA. The one-day oracle is not a lower bound for the multi-day rolling replay.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.82\textwidth]{fig4_crew_capacity.png}
+\caption{The left panel shows average daily cost by crew capacity \(B\). The right panel shows the mean saving per extra bike on nights when the constraint binds. Labels show the share of nights at capacity.}
+\end{figure}
+
+\subsection{What the plan looks like, and how fast it solves}
+
+The SAA plan mostly makes short moves. On the night before November 17, it moves 33 bikes, 82\% of them less than 2 km (Figure A3, Appendix C). The largest flows start at Downtown Berkeley BART and in West Berkeley, where riders leave bikes in the evening. They end at stations south of the UC Berkeley campus, including Haste St, Channing Way, and College Ave, where morning demand drains the docks. A few short moves stay near Lake Merritt in Oakland.
+
+Dual simplex solved the benchmark LPs 3 to 22 times faster than the interior-point method and returned the same objective values. This is our second non-class comparison, using the HiGHS implementations \cite{huangfu2018}. In the East Bay at \(K = 40\) (26,732 variables), the methods took 0.04 s and 0.85 s, respectively. On the larger San Francisco instance (54,111 variables), they took 0.32 s and 2.16 s (Figure A4, Appendix D). The LP has a very sparse network structure, which favors simplex. Interior-point methods can be useful on denser or much larger problems. Dual simplex took well under a second on both benchmark instances. In the base replay, every LP solution we obtained was integral. This is consistent with the model's equivalence to a minimum-cost flow problem with integer data.
+
+\section{Discussion and next steps}
+
+\textbf{Practicality.} A bike-share operator can run the model with existing trip logs and dock counts. It solves in a fraction of a second in the East Bay and produces integer plans in the base replay. The results favor planning against a sample of recent days and adjusting how many bikes to move according to the cost of a lost trip.
+
+\textbf{Limitations.} (1) \emph{Censored demand}. Trip logs miss riders who leave empty stations without a bike. As a result, \(L_i^\omega\) understates demand at chronically empty stations. (2) \emph{Moving costs}. We charge per bike-km and omit truck routes and capacity. (3) \emph{Overnight moves}. Real operators also rebalance during the day. (4) \emph{Station interactions}. The \(L/U\) bounds treat stations separately and approximate days with both empty and full docks at the same station. The replay captures interactions between stations, so we use it to evaluate plans. (5) \emph{Holidays}. We treat November 26--27 as regular weekdays. Figure A1 shades Thanksgiving and the day after.
+
+\textbf{Next steps.} The EVPI of \$130/day points to better forecasts as the first priority. We would use weather and holidays to select past days for SAA. That would let us distinguish Thanksgiving from an ordinary weekday. We would also add vehicle routing constraints for truck capacity and route length, following Schuijbroek et al.~\cite{schuijbroek2017} and Raviv et al.~\cite{raviv2013}. Finally, we would model censored demand to adjust \(L\) at stations that often run empty.
+
+\begin{thebibliography}{9}\small
+\bibitem{birge2011} J.~R. Birge and F.~Louveaux. \emph{Introduction to Stochastic Programming}, 2nd ed. Springer, 2011.
+\bibitem{huangfu2018} Q.~Huangfu and J.~A.~J. Hall. Parallelizing the dual revised simplex method. \emph{Mathematical Programming Computation}, 10(1):119--142, 2018.
+\bibitem{kleywegt2002} A.~J. Kleywegt, A.~Shapiro, and T.~Homem-de-Mello. The sample average approximation method for stochastic discrete optimization. \emph{SIAM Journal on Optimization}, 12(2):479--502, 2002.
+\bibitem{raviv2013} T.~Raviv, M.~Tzur, and I.~A. Forma. Static repositioning in a bike-sharing system: models and solution approaches. \emph{EURO Journal on Transportation and Logistics}, 2(3):187--229, 2013.
+\bibitem{schuijbroek2017} J.~Schuijbroek, R.~C. Hampshire, and W.-J. van Hoeve. Inventory rebalancing and vehicle routing in bike sharing systems. \emph{European Journal of Operational Research}, 257(3):992--1004, 2017.
+\bibitem{baywheels} Bay Wheels. System data. \url{https://www.lyft.com/bikes/bay-wheels/system-data}, accessed December 2026.
+\end{thebibliography}
+
+\newpage
+\appendix
+\section*{Appendix}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{A\arabic{figure}}
+
+\subsection*{A. Parameters}
+\addcontentsline{toc}{subsection}{A. Parameters}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{llp{8cm}}
+\toprule
+Parameter & Default & Rationale \\
+\midrule
+$h$ & \$1.00 per bike & Loading and unloading labor \\
+$\kappa$ & \$0.50 per bike-km & Truck cost shared across bikes on board \\
+$p_e$ & \$4.00 per lost pickup & Lost revenue and goodwill; tested \$2--\$16 \\
+$p_f$ & \$2.00 per lost return & Equals $p_e/2$ because e-bikes can lock to racks \\
+$B$ & 150 bikes per night & The cap does not bind at this level. See Fig.~3 \\
+$R$ & 5 km & Maximum move distance to limit the number of arcs \\
+$K$ & 20 same-type days & Varied 1--40 \\
+Detour factor & 1.3 & Road distance $\approx 1.3\times$ straight-line distance \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{B. Daily results}
+\addcontentsline{toc}{subsection}{B. Daily results}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{fig2_daily_cost.png}
+\caption{Daily total cost by policy during the test period. Shading marks Thanksgiving and the following day.}
+\end{figure}
+
+\subsection*{C. Number of scenarios and a sample plan}
+\addcontentsline{toc}{subsection}{C. Number of scenarios and a sample plan}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{fig3_K_sweep.png}
+\caption{Mean daily cost in the test period by the number of historical same-type days \(K\). The oracle uses the test day's demand.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{fig7_moves_map.png}
+\caption{SAA's plan for the night before Nov 17, 2026. Red triangles mark stations that send bikes, while blue squares mark stations that receive them. Thicker arrows show more bikes moved.}
+\end{figure}
+
+\subsection*{D. Solver comparison}
+\addcontentsline{toc}{subsection}{D. Solver comparison}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{fig6_solver_time.png}
+\caption{HiGHS dual simplex and interior-point methods give the same objective values to machine precision. We report median solve time across 3 runs on SAA LPs for a single night. Tests cover the East Bay (166 stations) and San Francisco (209 stations) for \(K \in \{1, 5, 10, 20, 40\}\).}
+\end{figure}
+
+\subsection*{E. Code}
+\addcontentsline{toc}{subsection}{E. Code}
+
+The code is written in Python and uses NumPy, pandas, SciPy's HiGHS interface, and Matplotlib. \texttt{prep\_data.py} uses raw trip files to make a station list, compute distances, and derive daily \(L\) and \(U\) bounds. \texttt{model.py} builds and solves the sparse LP (4). It returns the moves, dual prices, and an integrality check. \texttt{simulate.py} runs the rolling replay, and \texttt{experiments.py} runs the sensitivity analyses. \texttt{bench\_solvers.py} times the solvers, and \texttt{make\_figures.py} generates the figures. \todo{add a GitHub link or attach the code.}
+
+\end{document}
