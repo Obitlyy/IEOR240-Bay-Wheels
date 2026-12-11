@@ -1,52 +1,52 @@
-# CODEX_TASKS_2.md — 第二轮：补实验、改 3 张图
+# CODEX_TASKS_2.md — Round 2: Additional Experiments and Three Figure Revisions
 
-先读 `AGENTS.md`。第一轮结果已经检查过，整体没有问题，这一轮只做下面 3 处改动。完成后照旧追加到 `results/RUN_LOG.md`。
+Read `AGENTS.md` first. The first-round results have been reviewed and are generally sound. This round makes the three changes below. Append the work to `results/RUN_LOG.md` as before.
 
-## 1. 调度能力 B 的网格重扫（改 fig4）
+## 1. Rescan the crew-capacity grid B (Figure 4)
 
-第一轮里每晚的搬运量只有 45–55 辆，所以 B ≥ 100 时约束从不起作用，右图只剩两个点。把网格集中到约束起作用的区间：
+In the first round, only 45–55 bikes were moved per night. The capacity constraint never bound for B ≥ 100, leaving just two points in the right panel. Concentrate the grid in the range where the constraint binds:
 
-- `B` ∈ {10, 20, 30, 40, 50, 60, 75, 100}，策略 none, ev, saa, oracle，其他参数默认。
-- 覆盖 `results/exp_B.csv`（旧文件改名为 `exp_B_round1.csv` 保留）。
-- `exp_B.csv` 再加一列 `binding_share`：搬运量 ≥ B − 0.5 的夜晚占比。
+- `B` ∈ {10, 20, 30, 40, 50, 60, 75, 100}; policies none, ev, saa, oracle; other parameters at defaults.
+- Replace `results/exp_B.csv`, preserving the previous file as `exp_B_round1.csv`.
+- Add `binding_share` to `exp_B.csv`: the fraction of nights with moves ≥ B − 0.5.
 
-`fig4_crew_capacity.png` 改为：
+Revise `fig4_crew_capacity.png`:
 
-- 左图：日均总成本 vs B，4 个策略，不变。
-- 右图：**ev 和 saa** 的 `crew_shadow_price_binding` vs B，两条线；每个点旁边小字标出 `binding_share`（如 "100%"、"43%"）。`binding_share` 为 0 的点不画。
+- Left: average daily total cost vs. B for all four policies, unchanged.
+- Right: `crew_shadow_price_binding` vs. B for **EV and SAA**, shown as two lines. Label each point with its `binding_share` (e.g., "100%", "43%"). Omit points with zero binding share.
 
-## 2. 惩罚系数图改成 EV vs SAA 对比（改 fig5）
+## 2. Compare EV and SAA in the penalty figure (Figure 5)
 
-第一轮数据已经够用，不需要重跑，只改图。这张图要表达的是：EV 的搬运量几乎不随惩罚变化，SAA 会随惩罚调整，所以惩罚越高 VSS 越大。
+The first-round data are sufficient; only the figure needs updating. EV's moving volume barely responds to the penalty, whereas SAA adjusts, so VSS increases with the penalty.
 
-`fig5_penalty.png` 改为左右两个子图：
+Revise `fig5_penalty.png` into two panels:
 
-- 左图：日均搬运车辆数 vs p_e，ev 和 saa 两条线。
-- 右图：VSS（ev 总成本 − saa 总成本，$/day）vs p_e，柱状图，柱顶标数值。
+- Left: average daily bikes moved vs. p_e, with separate lines for EV and SAA.
+- Right: VSS (EV total cost − SAA total cost, $/day) vs. p_e, with bars labeled by value.
 
-横轴写成 "Lost-pickup penalty p_e ($/trip; p_f = p_e / 2)"。
+Label the x-axis "Lost-pickup penalty p_e ($/trip; p_f = p_e / 2)".
 
-## 3. 调度地图加参照（改 fig7）
+## 3. Add geographic context to the rebalancing map (Figure 7)
 
-- 去掉右侧大片空白（`bbox_inches="tight"`，并按站点范围收紧坐标轴）。
-- 站点灰点按当晚 SAA 结果分三种颜色：调出车的站（surplus）、调入车的站（deficit）、其他（灰）。用 `results/sample_night_moves_saa.csv` 判断。
-- 在图上标出 3 个地标的文字（用 `stations.csv` 里名字包含以下关键词的站点坐标）："Downtown Berkeley BART"、"MacArthur BART"、"12th St"（Oakland 市中心，若匹配多个取第一个）。匹配不到就跳过，在 RUN_LOG 里记一句。
-- 图例说明箭头线宽 = 搬运车辆数（给出 2–3 个参考宽度）。
+- Remove the large empty area on the right (`bbox_inches="tight"` and tighter axis limits based on station locations).
+- Color stations according to the night's SAA plan: stations sending bikes (surplus), stations receiving bikes (deficit), and other stations (gray). Use `results/sample_night_moves_saa.csv`.
+- Label three landmarks using stations whose names in `stations.csv` contain "Downtown Berkeley BART", "MacArthur BART", and "12th St" (downtown Oakland; use the first match if several exist). Skip unmatched landmarks and record them in RUN_LOG.
+- Include a legend explaining that arrow width represents the number of bikes moved, with two or three reference widths.
 
-## 4. 重新打包 Overleaf 上传包
+## 4. Rebuild the Overleaf upload package
 
-报告初稿在 `report/main.tex`（`\graphicspath` 会依次找 `figures/` 和 `../figures/`）。3 张图改完后：
+The draft is in `report/main.tex` (its `\graphicspath` checks `figures/` and then `../figures/`). After updating the three figures:
 
 ```bash
 cd report && rm -rf figures && mkdir figures && cp ../figures/*.png figures/ \
   && rm -f overleaf_upload.zip && zip -r overleaf_upload.zip main.tex figures && rm -rf figures
 ```
 
-不要修改 `main.tex` 的内容。
+Do not modify the contents of `main.tex`.
 
-## 完成标准
+## Completion criteria
 
-- [ ] `exp_B.csv` 新网格，含 `crew_shadow_price_binding` 和 `binding_share`
-- [ ] fig4、fig5、fig7 已更新，其他图不动
-- [ ] RUN_LOG 记录了新的 B 扫描汇总表和 3 张图的改动
-- [ ] `report/overleaf_upload.zip` 已用新图重新打包
+- [ ] `exp_B.csv` uses the new grid and includes `crew_shadow_price_binding` and `binding_share`.
+- [ ] Figures 4, 5, and 7 have been updated; the other figures are unchanged.
+- [ ] RUN_LOG records the new B-sweep summary and the three figure revisions.
+- [ ] `report/overleaf_upload.zip` has been rebuilt with the new figures.

@@ -1,101 +1,103 @@
-# 交接文档：IEOR 240 报告的 Overleaf 定稿（给 ChatGPT）
+# Handoff: Finalizing the IEOR 240 Report in Overleaf (for ChatGPT)
 
-你负责在 Overleaf 里把报告从初稿推进到可提交的 PDF。**截止：2026-12-16（周三），GradeScope。** 报告是英文的，和我（用户）沟通用中文。
+The task is to take the draft report in Overleaf to a submission-ready PDF. **Deadline: Wednesday, December 16, 2026, on Gradescope.** The report is in English. Communication with the project owner was in Chinese during the original editing round.
 
-请先通读本文档。第 3 节的"不要改"清单都附了原因，请照做。如果你认为某条原因不成立，先问我，不要直接改。
+Read this document in full first. Section 3 lists content to preserve, along with the reasons. If any rationale seems incorrect, consult the project owner before making changes.
 
 ---
 
-## 1. 项目背景（一段话）
+## 1. Project background
 
-我们用 Bay Wheels（湾区共享单车）2026 年 9–11 月的真实骑行数据，研究东湾 166 个站点的夜间调度：每晚决定把多少辆车从哪个站搬到哪个站，使搬运成本加第二天丢失的订单最少。课内方法是确定性的 min-cost flow LP（EV），课外方法是两阶段随机规划，用 Sample Average Approximation（SAA）求解。最后用真实骑行记录逐笔回放 11 月最后 28 天，比较 4 种策略。核心结论：SAA 每天比 EV 省 $30（12%），而且丢单越贵，优势越大。
+We use real Bay Wheels bike-share trip records from September–November 2026 to study overnight rebalancing across 166 East Bay stations. Each night, the operator decides how many bikes to move between stations to minimize moving costs plus lost trips the following day. The course method is a deterministic min-cost flow LP (EV), and the non-class method is two-stage stochastic programming solved by Sample Average Approximation (SAA). We replay actual trips chronologically over the last 28 days of November and compare four policies. The main finding is that SAA saves $30 per day (12%) relative to EV, with a larger advantage as lost trips become more costly.
 
-## 2. 现状
+## 2. Status at the time of the handoff
 
-| 项目 | 状态 |
+| Item | Status |
 | --- | --- |
-| 初稿 | 已完成，Claude 写、Gemini 润色、Claude 审核修正 |
-| 文件 | `report/overleaf_upload.zip`（`main.tex` + `figures/` 里 7 张 PNG） |
-| 编译 | pdfLaTeX 无报错，共 11 页：正文约 6.5 页，参考文献在第 7–8 页，附录 4 页 |
-| 预览 | `report/draft_preview.pdf` |
-| 剩余 TODO | 3 处，红色 `\todo{}`：组员名字、视频链接、代码链接 |
-| 代码和结果 | 在本地项目文件夹，由 Codex 维护；所有数字都来自 `results/` 里的 CSV |
+| Draft | Completed; drafted by Claude, polished by Gemini, reviewed and corrected by Claude |
+| Files | `report/overleaf_upload.zip` (`main.tex` and seven PNGs in `figures/`) |
+| Compilation | pdfLaTeX, no errors, 11 pages: about 6.5 pages of main text, references on pages 7–8, and four appendix pages |
+| Preview | `report/draft_preview.pdf` |
+| Remaining TODOs | Three red `\todo{}` placeholders: group member names, video link, and code link |
+| Code and results | Local project folder maintained by Codex; all numbers come from CSVs in `results/` |
 
-## 3. 不要改的内容，以及原因
+## 3. Content to preserve and why
 
-| 不要改 | 原因 |
+| Preserve | Reason |
 | --- | --- |
-| **任何结果数字**（美元、百分比、车辆数、天数、变量数、时间） | 每个数字都和 `results/RUN_LOG.md` 及 CSV 逐一核对过。Gemini 润色时曾把 "92 days" 改成 "91 days"，就是这类错误。需要新数字时让我去找 Codex 重跑，不要自己估算 |
-| **4 个编号公式**（L/U 定义、EV 模型、真实目标、SAA 外延形式） | 和代码 `model.py` 一一对应，评分时"formulation 是否清楚"是第一项 |
-| **整数性的表述**：写成"等价于整数数据的 min-cost flow 问题，所以 LP 有整数最优解" | 我们只证明了这个等价关系，**没有**证明原约束矩阵是 totally unimodular。Gemini 曾改成 "total unimodularity guarantees"，被助教追问会站不住，已改回 |
-| **L/U 丢单计数是"近似"**（只在"只会借空"的站点上精确） | 回放规则里满桩时车会留在站内，一个站借不到车还会取消另一个站的还车，所以不能说"精确"。这也是我们最终用回放、而不是模型目标值来评估的理由 |
-| **"oracle 不是下界"这句话** | 数据里 B=10 时 oracle 反而比 SAA 每天贵 $7.66。删掉这句话，读者会以为 EVPI 是严格的界 |
-| **SAA 在 B=25 时比 EV 贵 $13.96 这个反例** | 评分看重"诚实讨论哪个方法更好、为什么"。保留反例并给出解释，比只报好结果更有说服力 |
-| **"SAA 是 non-class method"的定位** | 课程要求"用一种课上没讲的方法"，SAA 是我们满足这条要求的主要依据。求解器对比（dual simplex vs interior point）是第二个课外比较，也要保留 |
-| **图的编号和位置**：正文图 1–3，附录图 A1–A4 | 正文只放最能支撑论点的 3 张图，其余放附录，这样正文才能控制在 6 页左右（附录不计页数） |
-| **参考文献** | 6 条都是真实文献，信息已核对。不要增加没读过、没核实的引用 |
+| **All numerical results** (dollars, percentages, bike counts, days, variables, runtimes) | Every number was checked against `results/RUN_LOG.md` and the CSVs. Gemini previously changed "92 days" to "91 days." Request a rerun from Codex for new numbers instead of estimating. |
+| **Four numbered equations** (L/U definitions, EV model, true objective, SAA extensive form) | They correspond to `model.py`. A clear formulation is the first grading criterion. |
+| **Integrality statement**: equivalent to a min-cost flow problem with integer data, so the LP has an integer optimum | The equivalence was established, but total unimodularity of the original constraint matrix was never proved. Gemini previously wrote "total unimodularity guarantees"; the wording was corrected because it could not be defended to the TA. |
+| **L/U lost-trip counts are approximate** (exact only for stations that can run empty alone) | In the replay, bikes remain at their origin when a destination is full, and failed pickups cancel returns at other stations. The approximation is also why evaluation uses replay instead of the model objective. |
+| **The oracle is not a lower bound** | At B=10, the oracle costs $7.66 per day more than SAA. Without this qualification, readers could mistake EVPI for a rigorous bound. |
+| **The counterexample at B=25, where SAA costs $13.96 more than EV** | Grading rewards an honest discussion of which method performs better and why. Keep the counterexample and explain it. |
+| **SAA as the non-class method** | The course requires a method not covered in class. SAA is the main way the project meets this criterion. The dual simplex vs. interior-point solver comparison is the second non-class comparison and should be retained. |
+| **Figure numbering and placement**: Figures 1–3 in the main text and A1–A4 in the appendix | The main text contains the three figures that best support the argument, to keep it around six pages (appendix excluded). |
+| **References** | All six references are real and their information was checked. Do not add unverified or unread citations. |
 
-## 4. 任务清单（按顺序）
+## 4. Task list (in order)
 
-### 任务 1：建 Overleaf 项目并编译
-- New Project → Upload Project → 上传 `overleaf_upload.zip`。
-- 编译器选 **pdfLaTeX**。确认无报错、11 页、7 张图全部显示。
+### Task 1: Create the Overleaf project and compile
 
-### 任务 2：问我组员人数，决定是否压缩正文
-- 原因：作业要求小组（3–4 人）正文约 3–4 页，大组（5–6 人）约 5–6 页。虽然老师说只看内容不看页数，但现在正文约 6.5 页，对小组来说偏长。
-- 如果是小组，压缩到 5 页左右，**优先删减的顺序**：
-  1. 5.5 节的地图描述段，留 1 句，图本身已在附录。
-  2. 5.4 节最后一段（以 "Two subtler patterns" 开头）压成 2 句，但保留 oracle 那句的意思。
-  3. 第 6 节 Limitations 的 5 条，压成一段，每条半句。
-  4. 第 1 节第二段，和摘要有重复。
-- **不要删**：第 2 节的 L/U 定义段、newsvendor 解释段、表 1、5.3 节（惩罚系数，这是最有原创性的发现）。
+- New Project → Upload Project → upload `overleaf_upload.zip`.
+- Select **pdfLaTeX**. Confirm zero errors, 11 pages, and all seven figures displayed.
 
-### 任务 3：精修文字
-- 老师原话：写作质量会被评分，AI 写的内容要大幅修改。所以请做"像人写的"修改，不要做"更华丽"的修改。
-- 具体要求：
-  - 不用破折号（—），这是很明显的 AI 痕迹，已全部去掉。
-  - 不用 "delve, crucial, notably, leverage, robust, seamlessly, it is worth noting" 这类词。
-  - 句子短，一句一个意思；多用主动语态（"we"）。
-  - 每节第一句直接给结论。
-- 改完后告诉我改了哪些段落，我会让 Claude 再核对一遍数字。
+### Task 2: Ask for the group size and decide whether to shorten the main text
 
-### 任务 4：填 3 处 TODO
-1. **组员名字**：问我。
-2. **视频链接**：视频由组员根据报告录制（5–10 分钟，上传到 Box 或 Google Drive）。拿到链接后放在标题下的 `Video:` 行。**作业要求链接必须在 PDF 最上方**，现在的位置符合要求，不要移动。
-3. **代码链接**：问我选哪种方式。
-   - 公开 GitHub 仓库：只放代码、README、`results/` 和 `figures/`，**不要上传 `raw/` 里的原始骑行数据**（数据受 Bay Wheels 许可协议约束，体积也大），README 里写明下载方式即可。
-   - 或者在附录 E 写"code is attached as a ZIP on GradeScope"。
+- The assignment recommends approximately 3–4 main-text pages for small groups (3–4 people) and 5–6 for large groups (5–6 people). Although the instructor said the content matters more than page count, the original main text is about 6.5 pages and may be long for a small group.
+- For a small group, shorten to roughly five pages in this priority order:
+  1. Reduce the map description in Section 5.5 to one sentence since the map is in the appendix.
+  2. Reduce the last paragraph of Section 5.4 (beginning "Two subtler patterns") to two sentences while retaining the oracle qualification.
+  3. Condense the five limitations in Section 6 into one paragraph, with roughly half a sentence for each.
+  4. Reduce the second paragraph of Section 1, which repeats the abstract.
+- **Preserve** the L/U definitions in Section 2, the newsvendor explanation, Table 1, and Section 5.3 on the penalty (the most original finding).
 
-### 任务 5：提交前检查
-- [ ] 全文搜索 `TODO`，结果为 0；`\todo` 宏定义可以保留
-- [ ] PDF 第一页最上方有可点击的视频链接，用无痕窗口打开确认有访问权限
-- [ ] 正文引用的图表编号都存在：Table 1、Figure 1–3、Figure A1–A4
-- [ ] 正文和摘要里的这些关键数字前后一致：$620.50 / $247.40 / $217.08 / $87.47、VSS $30.32、EVPI $129.61、12.3%、21 of 28 days
-- [ ] 没有任何一个数字和第 5 节的数据表不一致
-- [ ] 下载 PDF，交给我提交到 GradeScope
+### Task 3: Edit the prose
 
-## 5. 关键数字表（核对用，来源：`results/`）
+- The instructor states that writing quality is graded and AI-generated text should be substantially revised. Aim for natural writing instead of ornate phrasing.
+- Avoid em dashes (—) and words such as "delve, crucial, notably, leverage, robust, seamlessly, it is worth noting."
+- Use short sentences, one idea per sentence, and active voice ("we").
+- Begin each section with its conclusion.
+- List the edited paragraphs for the owner to have Claude cross-check the numerical results.
 
-| 内容 | 数值 | 来源 |
+### Task 4: Fill the three TODOs
+
+1. **Group member names:** ask the project owner.
+2. **Video link:** group members record a 5–10 minute video based on the report and upload it to Box or Google Drive. Place the link in the `Video:` line below the title. **The assignment requires the link at the very top of the PDF.** Keep its position.
+3. **Code link:** ask the owner which method to use.
+   - Public GitHub repository: include code, README, `results/`, and `figures/`. Exclude raw trip files in `raw/` (Bay Wheels licensing restrictions and large file size); explain how to download them in README.
+   - Alternatively, state in Appendix E that "code is attached as a ZIP on Gradescope."
+
+### Task 5: Pre-submission checklist
+
+- [ ] Search for TODO throughout the report: zero remaining placeholders (the `\todo` macro definition may remain).
+- [ ] The top of the first page has a clickable video link that works in an incognito window.
+- [ ] All referenced tables and figures exist: Table 1, Figures 1–3, Figures A1–A4.
+- [ ] Key figures agree between the main text and abstract: $620.50 / $247.40 / $217.08 / $87.47, VSS $30.32, EVPI $129.61, 12.3%, and 21 of 28 days.
+- [ ] All numerical claims agree with the data table in Section 5.
+- [ ] Download the PDF and give it to the owner for Gradescope submission.
+
+## 5. Key numerical results for cross-checking (source: `results/`)
+
+| Item | Value | Source |
 | --- | --- | --- |
-| 骑行记录 / 日期范围 / 天数 | 1,755,512 条；2026-08-31 至 11-30；92 天 | prep_data 输出 |
-| 东湾站点 / 平均容量 | 166 个 / 20.5 桩 | prep_data 输出 |
-| 测试期 | 2026-11-03 至 11-30，28 天 | RUN_LOG 任务 2 |
-| 日均总成本：不调度 / EV / SAA / oracle | $620.50 / $247.40 / $217.08 / $87.47 | summary_base.csv |
-| 每晚搬运：EV / SAA | 52.5 / 47.4 辆 | summary_base.csv |
-| 每天借不到车：EV / SAA | 23.6 / 16.3 单（−31%） | summary_base.csv |
-| VSS / EVPI | $30.32 / $129.61 每天 | summary_base.csv |
-| SAA 比 EV 便宜的天数 | 21 / 28 | daily_base.csv |
-| K 扫描（SAA）：K=1 / 5 / 20 / 40 | $296.59 / $223.05 / $217.08 / $215.81 | exp_K.csv |
-| VSS vs p_e = 2 / 4 / 8 / 16 | $1.04 / $30.32 / $146.20 / $358.83 | exp_penalty.csv |
-| crew shadow price，EV：B=10 → 40 | $4.08 → $1.59 每辆 | exp_B.csv |
-| crew shadow price，SAA：B=10 → 40 | $2.72 → $0.45 每辆 | exp_B.csv |
-| LP 规模（东湾，K=20） | 20,092 个变量，6,807 个约束，约 0.03 秒 | bench_solvers.csv |
-| 求解器：东湾 K=40 / SF 最大规模 | 0.04 s vs 0.85 s / 0.32 s vs 2.16 s | bench_solvers.csv |
+| Trips / date range / days | 1,755,512; 2026-08-31 to 11-30; 92 days | prep_data output |
+| East Bay stations / average capacity | 166 / 20.5 docks | prep_data output |
+| Test period | 2026-11-03 to 11-30, 28 days | RUN_LOG Task 2 |
+| Average daily cost: no moves / EV / SAA / oracle | $620.50 / $247.40 / $217.08 / $87.47 | summary_base.csv |
+| Bikes moved per night: EV / SAA | 52.5 / 47.4 | summary_base.csv |
+| Lost pickups per day: EV / SAA | 23.6 / 16.3 (−31%) | summary_base.csv |
+| VSS / EVPI | $30.32 / $129.61 per day | summary_base.csv |
+| K sweep (SAA): K=1 / 5 / 20 / 40 | $296.59 / $223.05 / $217.08 / $215.81 | exp_K.csv |
+| VSS vs. p_e = 2 / 4 / 8 / 16 | $1.04 / $30.32 / $146.20 / $358.83 | exp_penalty.csv |
+| Crew shadow price, EV: B=10 → 40 | $4.08 → $1.59 per bike | exp_B.csv |
+| Crew shadow price, SAA: B=10 → 40 | $2.72 → $0.45 per bike | exp_B.csv |
+| LP size (East Bay, K=20) | 20,092 variables, 6,807 constraints, approximately 0.03 seconds | bench_solvers.csv |
+| Solver timing: East Bay K=40 / largest SF case | 0.04 s vs. 0.85 s / 0.32 s vs. 2.16 s | bench_solvers.csv |
 
-## 6. 什么时候要停下来问我
+## 6. When to consult the project owner
 
-- 想改任何数字、公式、结论，或者删掉"不要删"清单里的内容
-- 需要新的实验结果或新图（由我转给 Codex）
-- 编译报错，而且不是你修改造成的
-- 不确定某句话在技术上是否成立
+- A proposed change to numbers, equations, conclusions, or material explicitly marked for preservation.
+- New experimental results or figures are required (the owner coordinates with Codex).
+- Compilation errors unrelated to the edits.
+- Uncertainty about whether a technical statement is valid.
