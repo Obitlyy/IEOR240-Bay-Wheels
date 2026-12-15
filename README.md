@@ -1,6 +1,6 @@
 # Bay Wheels overnight rebalancing
 
-**Which bikes should a bike-share company move overnight?** This IEOR 240 course project uses three months of real Bay Wheels trip data to compare ways of planning the nightly truck moves that keep bike-share stations usable. It includes the optimization models, a day-by-day test on real rides, a written report and an interactive dashboard.
+**Which bikes should a bike-share company move overnight?** This project uses three months of real Bay Wheels trip data to compare ways of planning the nightly truck moves that keep bike-share stations usable. It includes the optimization models, a day-by-day test on real rides, a written report and an interactive dashboard.
 
 **The short answer:** planning for a range of possible tomorrows, instead of one average day, cut the daily cost by **$30.32 (12%)** while moving fewer bikes. That is roughly $11,000 a year across the 166 East Bay stations studied, using the cost estimates we assumed.
 
@@ -332,4 +332,4 @@ Restored by `restore_project_files.py` (not tracked by git): `raw/` (trip files 
 
 ---
 
-**Data and credits.** Trip data and station information from [Bay Wheels system data](https://www.lyft.com/bikes/bay-wheels/system-data). Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, served by [OpenFreeMap](https://openfreemap.org/). This is an independent course project for IEOR 240 and is not affiliated with Bay Wheels or Lyft.
+**Data and credits.** Trip data and station information from [Bay Wheels system data](https://www.lyft.com/bikes/bay-wheels/system-data). Map © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, served by [OpenFreeMap](https://openfreemap.org/). This is an independent project and is not affiliated with Bay Wheels or Lyft.
