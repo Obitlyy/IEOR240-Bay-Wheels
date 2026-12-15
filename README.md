@@ -100,7 +100,7 @@ pip install numpy pandas scipy matplotlib
 
 ### Step 1: clone and restore the data
 
-The data, results, figures and tests are stored in six archive files (`project-data-*.tar.gz.part`) to keep the repository small. Restore them after cloning:
+The data, results, figures and tests are stored in seven archive files (`project-data-*.tar.gz.part`) to keep the repository small. Restore them after cloning:
 
 ```bash
 git clone https://github.com/Obitlyy/IEOR240-Bay-Wheels.git
@@ -108,7 +108,7 @@ cd IEOR240-Bay-Wheels
 python3 restore_project_files.py
 ```
 
-This checks every file against its recorded fingerprint and creates `raw/`, `data/processed/`, `results/`, `figures/` and `tests/`. These folders are deliberately not tracked by git.
+This checks every file against its recorded fingerprint and creates `raw/`, `data/processed/`, `results/`, `figures/`, `report/` and `tests/`. These folders are deliberately not tracked by git.
 
 ### Step 2: run the simulation
 
@@ -204,7 +204,7 @@ The data is historical. Bay Wheels publishes trip records monthly after the fact
 
 ## 7. Methodology
 
-The full formulation, with notation, is in the [report](IEOR240_Bay_Wheels_Report.pdf) and at the top of `model.py`.
+The full formulation, with notation, is in the [final report](IEOR240_Bay_Wheels_Report.pdf) and at the top of `model.py`.
 
 ### Decisions and costs
 
@@ -317,7 +317,7 @@ With one day the two plans are identical. Extra days only improve the average-da
 
 | Path | Contents |
 | --- | --- |
-| `IEOR240_Bay_Wheels_Report.pdf`, `main.tex` | Written report and its LaTeX source |
+| `IEOR240_Bay_Wheels_Report.pdf`, `main.tex` | **Final written report** and its LaTeX source. This is the current version |
 | `config.py` | Region boundaries, station feed URLs and model parameters |
 | `prep_data.py` | Data cleaning: raw trips into `data/processed/` |
 | `model.py` | The linear programs for both plans, shadow prices and rounding |
@@ -330,7 +330,7 @@ With one day the two plans are identical. Extra days only improve the average-da
 | `docs/screenshots/` | Dashboard screenshots used in this README |
 | `RUN_LOG_EN.md` | Experiment log |
 
-Restored by `restore_project_files.py` (not tracked by git): `raw/` (trip files and station feed snapshot), `data/processed/`, `results/`, `figures/` and `tests/` (synthetic smoke-test data only, never used for reported results).
+Restored by `restore_project_files.py` (not tracked by git): `raw/` (trip files and station feed snapshot), `data/processed/`, `results/`, `figures/`, `report/` (**old drafts of the report**, kept for reference; the final report is `IEOR240_Bay_Wheels_Report.pdf` in the repository root) and `tests/` (synthetic smoke-test data only, never used for reported results).
 
 ---
 
