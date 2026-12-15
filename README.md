@@ -65,6 +65,8 @@ In the report's terms, the value of the stochastic solution (VSS) is $30.32 a da
 
 ## 3. The dashboard
 
+**Live version: https://bay-wheels-489054626388.us-west1.run.app/**
+
 The `dashboard/` folder contains an interactive web page that explains the study to someone with no background in it. It is written for a general audience, for example a manager, and avoids technical terms where it can.
 
 **Map of one night's moves.** Each circle is a station, and each arc is bikes moved by truck on the night of Nov 16 to 17. You can switch between the three plans, size the circles by dock count or by how unpredictable demand is, and tap any station for details.

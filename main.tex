@@ -19,7 +19,7 @@
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
 \title{Planning for the Day You Cannot See:\\ Stochastic Overnight Rebalancing for Bay Wheels Bike Share}
-\author{\todo{Group member names} \\ IEOR 240, Fall 2026}
+\author{Eyoung Luo, Catherine Zheng, Yujie Huang, Pranav Virmalwar \\ IEOR 240, Fall 2026}
 \date{\textbf{Video:} \todo{paste Box / Google Drive share link here}}
 
 \begin{document}
@@ -255,6 +255,6 @@ Detour factor & 1.3 & Road distance $\approx 1.3\times$ straight-line distance \
 \subsection*{E. Code}
 \addcontentsline{toc}{subsection}{E. Code}
 
-The code is written in Python and uses NumPy, pandas, SciPy's HiGHS interface, and Matplotlib. \texttt{prep\_data.py} uses raw trip files to make a station list, compute distances, and derive daily \(L\) and \(U\) bounds. \texttt{model.py} builds and solves the sparse LP (4). It returns the moves, dual prices, and an integrality check. \texttt{simulate.py} runs the rolling replay, and \texttt{experiments.py} runs the sensitivity analyses. \texttt{bench\_solvers.py} times the solvers, and \texttt{make\_figures.py} generates the figures. \todo{add a GitHub link or attach the code.}
+The code is written in Python and uses NumPy, pandas, SciPy's HiGHS interface, and Matplotlib. \texttt{prep\_data.py} uses raw trip files to make a station list, compute distances, and derive daily \(L\) and \(U\) bounds. \texttt{model.py} builds and solves the sparse LP (4). It returns the moves, dual prices, and an integrality check. \texttt{simulate.py} runs the rolling replay, and \texttt{experiments.py} runs the sensitivity analyses. \texttt{bench\_solvers.py} times the solvers, and \texttt{make\_figures.py} generates the figures. All code, data-restore instructions and results are at \url{https://github.com/Obitlyy/IEOR240-Bay-Wheels}. An interactive dashboard of the results is at \url{https://bay-wheels-489054626388.us-west1.run.app/}.
 
 \end{document}
