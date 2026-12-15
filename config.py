@@ -24,6 +24,8 @@ DEFAULT_CAPACITY = 19
 
 DETOUR_FACTOR = 1.3  # road distance ~= 1.3 x straight-line distance
 
+TEST_DAYS = 28  # the last 28 days of data are the out-of-sample test period
+
 # Model parameters (see the "Assumptions" section of the formulation doc)
 PARAMS = dict(
     h=1.0,        # $ handling cost per bike moved

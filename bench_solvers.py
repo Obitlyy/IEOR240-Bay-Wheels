@@ -3,12 +3,11 @@ import argparse
 from pathlib import Path
 from time import perf_counter
 
-import numpy as np
 import pandas as pd
 
 import config
 from model import build_arcs, solve_rebalancing
-from simulate import load_processed, scenario_days
+from simulate import initial_inventory, load_processed, scenario_days
 
 METHODS = ("highs-ds", "highs-ipm")
 K_VALUES = (1, 5, 10, 20, 40)
@@ -17,27 +16,27 @@ REL_TOL = 1e-6
 
 
 def benchmark_region(region, data_dir):
-    stations, dist, days, lower, upper_slack, _ = load_processed(data_dir)
-    capacities = stations["capacity"].to_numpy(dtype=int)
-    start_inventory = np.round(capacities / 2).astype(int)
-    arcs = build_arcs(dist, config.PARAMS["R_km"])
-    night_idx = len(days) - 28
+    data = load_processed(data_dir)
+    capacities = data.stations["capacity"].to_numpy(dtype=int)
+    start_inventory = initial_inventory(capacities)
+    arcs = build_arcs(data.dist, config.PARAMS["R_km"])
+    night_idx = len(data.days) - config.TEST_DAYS
     if night_idx <= 0:
-        raise ValueError(f"{region}: at least 29 days are required")
-    print(f"{region}: first test day {days[night_idx].date()}, {len(stations)} stations")
+        raise ValueError(f"{region}: at least {config.TEST_DAYS + 1} days are required")
+    print(f"{region}: first test day {data.days[night_idx].date()}, {len(data.stations)} stations")
 
     for k in K_VALUES:
-        selected = scenario_days(days, night_idx, k)
+        selected = scenario_days(data.days, night_idx, k)
         if selected is None or len(selected) < k:
             raise ValueError(f"{region}: fewer than {k} same-type days before the test period")
         params = {**config.PARAMS, "K": k}
-        lower_k, slack_k = lower[selected], upper_slack[selected]
+        lower_k, slack_k = data.L[selected], data.M[selected]
         solutions = {method: [] for method in METHODS}
         for repeat in range(REPEATS):
             # Alternate the order to reduce systematic timing bias.
             methods = METHODS if repeat % 2 == 0 else METHODS[::-1]
             for method in methods:
-                solution = solve_rebalancing(start_inventory, capacities, dist,
+                solution = solve_rebalancing(start_inventory, capacities, data.dist,
                                              lower_k, slack_k, params, method=method, arcs=arcs)
                 solutions[method].append(solution)
         for method, runs in solutions.items():

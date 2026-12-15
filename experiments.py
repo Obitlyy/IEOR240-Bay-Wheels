@@ -5,6 +5,7 @@ from time import perf_counter
 
 import pandas as pd
 
+import config
 from simulate import POLICIES, run, scenario_days, summarize
 
 CREW_CAPACITIES = (10, 20, 30, 40, 50, 60, 75, 100)
@@ -36,7 +37,7 @@ def report_weekend_scenarios(data_dir, k):
     bounds = pd.read_csv(data_dir / "bounds.csv", usecols=["day"], parse_dates=["day"])
     days = pd.DatetimeIndex(bounds["day"].unique()).sort_values()
     print(f"K={k} actual scenarios by weekend test day:")
-    for idx in range(max(0, len(days) - 28), len(days)):
+    for idx in range(max(0, len(days) - config.TEST_DAYS), len(days)):
         if days[idx].dayofweek >= 5:
             selected = scenario_days(days, idx, k)
             print(f"  {days[idx].date()}: {0 if selected is None else len(selected)}")

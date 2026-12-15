@@ -14,6 +14,7 @@ Usage
 """
 import argparse
 import os
+from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -22,22 +23,38 @@ import config
 from model import build_arcs, integer_moves, solve_rebalancing
 
 POLICIES = ["none", "ev", "saa", "oracle"]
+MIN_SCENARIOS = 3  # skip a test day with fewer same-type history days than this (or than K)
+NO_EVENTS = (np.array([], int),) * 3
+
+
+class ProcessedData(NamedTuple):
+    stations: pd.DataFrame
+    dist: np.ndarray            # (N, N) road distance in km
+    days: pd.DatetimeIndex      # every day in bounds.csv, sorted
+    L: np.ndarray               # (days, N) bikes needed at the start of each day
+    M: np.ndarray               # (days, N) peak net inflow, so U = capacity - M
+    events_by_day: dict         # day -> (stations, kinds, trip_ids) in time order
 
 
 def load_processed(data_dir):
-    st = pd.read_csv(f"{data_dir}/stations.csv")
+    stations = pd.read_csv(f"{data_dir}/stations.csv")
     dist = np.load(f"{data_dir}/dist_km.npy")
     bounds = pd.read_csv(f"{data_dir}/bounds.csv", parse_dates=["day"])
-    ev = pd.read_csv(f"{data_dir}/events.csv", parse_dates=["day", "time"])
+    events = pd.read_csv(f"{data_dir}/events.csv", parse_dates=["day", "time"])
     days = np.sort(bounds.day.unique())
-    N = len(st)
-    Larr = bounds.pivot(index="day", columns="station", values="L").reindex(
-        index=days, columns=range(N), fill_value=0).values
-    Marr = bounds.pivot(index="day", columns="station", values="M").reindex(
-        index=days, columns=range(N), fill_value=0).values
+
+    def per_day(column):
+        return bounds.pivot(index="day", columns="station", values=column).reindex(
+            index=days, columns=range(len(stations)), fill_value=0).values
+
     events_by_day = {d: (g.station.values, g.kind.values, g.trip_id.values)
-                     for d, g in ev.sort_values(["day", "time", "kind"]).groupby("day")}
-    return st, dist, pd.DatetimeIndex(days), Larr, Marr, events_by_day
+                     for d, g in events.sort_values(["day", "time", "kind"]).groupby("day")}
+    return ProcessedData(stations, dist, pd.DatetimeIndex(days), per_day("L"), per_day("M"), events_by_day)
+
+
+def initial_inventory(capacity):
+    """Every policy starts the test period with each station half full."""
+    return np.round(capacity / 2).astype(int)
 
 
 def simulate_day(inv, C, stations, kinds, trip_ids):
@@ -65,59 +82,65 @@ def scenario_days(days, d_idx, K):
     weekend = days.dayofweek >= 5
     same = np.nonzero(weekend[:d_idx] == weekend[d_idx])[0]
     picked = same[-K:]
-    min_k = min(3, K)
-    return picked if len(picked) >= min_k else None
+    return picked if len(picked) >= min(MIN_SCENARIOS, K) else None
 
 
-def run(data_dir="data/processed", test_days=28, policies=POLICIES, method="highs-ds",
+def forecast(policy, data, history, d_idx):
+    """The (L, M) scenarios a policy plans against: one averaged day, all history days, or the real day."""
+    if policy == "ev":
+        return np.round(data.L[history].mean(0))[None, :], np.round(data.M[history].mean(0))[None, :]
+    if policy == "saa":
+        return data.L[history], data.M[history]
+    if policy == "oracle":
+        return data.L[[d_idx]], data.M[[d_idx]]
+    raise ValueError(f"policy {policy!r} does not plan moves")
+
+
+def run(data_dir="data/processed", test_days=config.TEST_DAYS, policies=POLICIES, method="highs-ds",
         save_moves_dir=None, **overrides):
     params = {**config.PARAMS, **overrides}
-    st, dist, days, Larr, Marr, events_by_day = load_processed(data_dir)
-    C = st.capacity.values.astype(int)
-    N = len(st)
-    arcs = build_arcs(dist, params["R_km"])
-    test_idx = range(max(0, len(days) - test_days), len(days))
+    data = load_processed(data_dir)
+    C = data.stations.capacity.values.astype(int)
+    arcs = build_arcs(data.dist, params["R_km"])
+    test_idx = range(max(0, len(data.days) - test_days), len(data.days))
+    sample_night = test_idx[len(test_idx) // 2]  # a mid-period night, drawn on the map
+    sample_moves = {}
 
-    inv = {p: np.round(C / 2).astype(int) for p in policies}   # start every station half full
+    inv = {p: initial_inventory(C) for p in policies}
     rows = []
     for d_idx in test_idx:
-        sc = scenario_days(days, d_idx, params["K"])
-        if sc is None:
+        history = scenario_days(data.days, d_idx, params["K"])
+        if history is None:
             continue
-        day = days[d_idx]
-        evs = events_by_day.get(day, (np.array([], int),) * 3)
+        day = data.days[d_idx]
+        events = data.events_by_day.get(day, NO_EVENTS)
         for p in policies:
             s = inv[p]
             sol = None
             if p == "none":
-                x_int, y = None, s.copy()
-                move_cost, moved = 0.0, 0
+                y, move_cost, moved = s.copy(), 0.0, 0
             else:
-                if p == "ev":
-                    L = np.round(Larr[sc].mean(0))[None, :]
-                    M = np.round(Marr[sc].mean(0))[None, :]
-                elif p == "saa":
-                    L, M = Larr[sc], Marr[sc]
-                elif p == "oracle":
-                    L, M = Larr[[d_idx]], Marr[[d_idx]]
-                sol = solve_rebalancing(s, C, dist, L, M, params, method=method, arcs=arcs)
+                L, M = forecast(p, data, history, d_idx)
+                sol = solve_rebalancing(s, C, data.dist, L, M, params, method=method, arcs=arcs)
                 x_int, y = integer_moves(sol, s)
                 move_cost = float(sol["arc_cost"] @ x_int)
                 moved = int(x_int.sum())
-                if save_moves_dir and d_idx == test_idx[len(test_idx) // 2]:  # a mid-period night for the map
-                    save_moves(save_moves_dir, p, st, arcs, x_int)
-            end_inv, lp, lr = simulate_day(y, C, *evs)
-            inv[p] = end_inv
+                if d_idx == sample_night:
+                    sample_moves[p] = x_int
+            inv[p], lp, lr = simulate_day(y, C, *events)
             penalty = params["p_e"] * lp + params["p_f"] * lr
             rows.append(dict(
                 day=day.date(), policy=p, bikes_moved=moved, move_cost=move_cost,
                 lost_pickups=lp, lost_returns=lr, penalty=penalty, total_cost=move_cost + penalty,
-                trips=int((evs[1] == -1).sum()),
+                trips=int((events[1] == -1).sum()),
                 solve_time=sol["solve_time"] if sol else 0.0,
                 crew_shadow_price=sol["crew_shadow_price"] if sol else np.nan,
                 max_fractionality=sol["max_fractionality"] if sol else np.nan,
                 n_vars=sol["n_vars"] if sol else 0,
             ))
+    if save_moves_dir:
+        for p, x_int in sample_moves.items():
+            save_moves(save_moves_dir, p, data.stations, arcs, x_int)
     return pd.DataFrame(rows), params
 
 
@@ -139,8 +162,7 @@ def summarize(df):
         move_cost=("move_cost", "mean"), lost_pickups=("lost_pickups", "mean"),
         lost_returns=("lost_returns", "mean"), total_cost=("total_cost", "mean"),
         solve_time=("solve_time", "mean")).round(2)
-    order = [p for p in POLICIES if p in g.index]
-    g = g.loc[order]
+    g = g.loc[[p for p in POLICIES if p in g.index]]
     t = g["total_cost"]
     extra = {}
     if {"ev", "saa"} <= set(t.index):
@@ -154,7 +176,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="data/processed")
     ap.add_argument("--out", default="results")
-    ap.add_argument("--test-days", type=int, default=28)
+    ap.add_argument("--test-days", type=int, default=config.TEST_DAYS)
     ap.add_argument("--policies", nargs="+", default=POLICIES, choices=POLICIES)
     ap.add_argument("--method", default="highs-ds", choices=["highs-ds", "highs-ipm", "highs"])
     ap.add_argument("--tag", default="base", help="suffix for output files")

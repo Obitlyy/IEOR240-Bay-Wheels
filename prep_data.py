@@ -38,7 +38,6 @@ COLUMN_MAP = {
     "end_lat": "end_lat",
     "end_lng": "end_lon",
     # older layout (before 2020)
-    "bike_id": "bike_id",
     "start_station_latitude": "start_lat",
     "start_station_longitude": "start_lon",
     "end_station_latitude": "end_lat",
