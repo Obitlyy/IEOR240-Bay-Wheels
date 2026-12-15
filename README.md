@@ -326,7 +326,7 @@ With one day the two plans are identical. Extra days only improve the average-da
 | `restore_project_files.py`, `project-data-*.tar.gz.part`, `project_manifest.json` | Archive of data, results, figures and tests, and the script that restores them |
 | `dashboard/` | Interactive dashboard (React, MapLibre, deck.gl). `prep.py` builds its data file |
 | `docs/screenshots/` | Dashboard screenshots used in this README |
-| `RUN_LOG_EN.md`, `gitrecord.md` | Experiment log and the project handoff guide |
+| `RUN_LOG_EN.md` | Experiment log |
 
 Restored by `restore_project_files.py` (not tracked by git): `raw/` (trip files and station feed snapshot), `data/processed/`, `results/`, `figures/`, `report/` and `tests/` (synthetic smoke-test data only, never used for reported results).
 

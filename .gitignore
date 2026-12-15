@@ -1,0 +1,29 @@
+# AI assistant task files and handoff notes (kept locally, not published)
+AGENTS.md
+CODEX_TASKS*.md
+CHATGPT_OVERLEAF_TASKS.md
+gitrecord.md
+reviesed_report.md
+
+# Folders restored from the project-data archive by restore_project_files.py
+/raw/
+/data/
+/results/
+/figures/
+/report/
+/tests/
+
+# Local tool folders
+.omc/
+.playwright-mcp/
+.impeccable/
+.claude/
+
+# Python and Node build output
+__pycache__/
+*.pyc
+node_modules/
+dist/
+
+# OS files
+.DS_Store
