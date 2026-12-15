@@ -1,40 +1,35 @@
 {
-  "archive_sha256": "a2db8e5ea088cf28804c2a4fae14d8b3635f8c791315d9d89b5d253172a0ff17",
+  "archive_sha256": "21acb97fb0ab7326751bc6fe93ff06769a34e4b5fa021aff41ba6caa10873db4",
   "archive_parts": [
     {
       "path": "project-data-01.tar.gz.part",
       "bytes": 18874368,
-      "sha256": "56778e20255ddfe779281313427ee0c26f22971b067219bb49ff64c370d60795"
+      "sha256": "fd975bc0740697d86f0f885459db9a8cdf753842a64e08d0b521c7ab10c8d6c9"
     },
     {
       "path": "project-data-02.tar.gz.part",
       "bytes": 18874368,
-      "sha256": "956afaa5e9931fe1449c17fd103f6d3bb0e7262ed22e8a4cef8a8015e389f74b"
+      "sha256": "8496d59a29318605e8b3c21bac2eee22c7aaac2d865f9a620aa9145012890b90"
     },
     {
       "path": "project-data-03.tar.gz.part",
       "bytes": 18874368,
-      "sha256": "2cf27fd3011be39ea07a1e0498e19581d9b29051e16e32fa6bab3b831bf59801"
+      "sha256": "6291f03fdc12b110fa84b337cda545c5bb032e867640ced584cfc8307e057433"
     },
     {
       "path": "project-data-04.tar.gz.part",
       "bytes": 18874368,
-      "sha256": "a4fee9149ea691fd32414be8483fb78111eeef5706958a7e39057ef3a9943d2e"
+      "sha256": "7db430097a9dcfe609e179ea6662b0b37849e27d679bf9385b180ef9a3884d85"
     },
     {
       "path": "project-data-05.tar.gz.part",
       "bytes": 18874368,
-      "sha256": "c01ef5e5ff545241f7feed00c0a04454b6b0ab4bf34fe349e3aacd2936ac9e5f"
+      "sha256": "e3adc7e77202fdf77645011dc4f5f95beb7066d9ad8b79ef6fde9975ddfcedf1"
     },
     {
       "path": "project-data-06.tar.gz.part",
-      "bytes": 18874368,
-      "sha256": "2cecf9cabc9456319758e7343313988d6ec94094e6018f35c2a70b0425ee3406"
-    },
-    {
-      "path": "project-data-07.tar.gz.part",
-      "bytes": 2223626,
-      "sha256": "4665161d3e2c2529d5cae43130694af40df651b51a1221eb3182b2a1c5b51ba5"
+      "bytes": 16477233,
+      "sha256": "e82035ac93d84ef6f8801903449b3fdd8be313b044918eea2f9f3adc1b51e659"
     }
   ],
   "archived_files": [
@@ -132,26 +127,6 @@
       "path": "raw/station_information.json",
       "bytes": 216284,
       "sha256": "6c07ba82ee21ef2f090f7c73d24a459fe7dd250d44e592735d56ade39e9cfbd8"
-    },
-    {
-      "path": "report/draft_preview.pdf",
-      "bytes": 828993,
-      "sha256": "6e706a4521eff921448a07fc3d8a22aa7fda94af67a687dc8002827f37dbe3fe"
-    },
-    {
-      "path": "report/main.tex",
-      "bytes": 25760,
-      "sha256": "5c60f7fbe06fa1eea8d68a79a82a5b977c0ab2c46b93b8a29ea2ac456a63c5f3"
-    },
-    {
-      "path": "report/overleaf_upload.zip",
-      "bytes": 816822,
-      "sha256": "749c361064b4de6c79726593e1f45bdbf6f6dd125e5ab3b5fa223678094ccef1"
-    },
-    {
-      "path": "report/report.md",
-      "bytes": 23059,
-      "sha256": "91c19c8fcdbe8b18617e34184192a269f06f307533f9b11dea693eb186e635ac"
     },
     {
       "path": "results/RUN_LOG.md",
