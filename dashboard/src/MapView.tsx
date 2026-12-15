@@ -3,10 +3,9 @@ import { ArcLayer, IconLayer, ScatterplotLayer } from '@deck.gl/layers'
 import maplibregl, { type Map as MLMap } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { IDLE, POLICY, SEND, type Move, type Station } from './data'
+import { IDLE, POLICY, SEND, type Move, type Plan, type Station } from './data'
 
 export type Metric = 'cap' | 'vol'
-type Plan = 'ev' | 'saa' | 'oracle'
 type Props = {
   stations: Station[]; moves: Move[]; policy: Plan; metric: Metric
   selected: string | null; onSelect: (id: string | null) => void
@@ -63,7 +62,7 @@ export default function MapView({ stations, moves, policy, metric, selected, onS
     if (!box.current) return
     const m = new maplibregl.Map({
       container: box.current, style: STYLE, ...HOME, maxPitch: 70, minZoom: 9.5, maxZoom: 17,
-      attributionControl: { compact: true }, cooperativeGestures: false,
+      attributionControl: { compact: true },
     })
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
     m.addControl(new maplibregl.ScaleControl({ unit: 'imperial' }), 'bottom-left')

@@ -1,1 +1,27 @@
-{"name":"baywheels-dashboard","private":true,"type":"module","scripts":{"build":"vite build","dev":"vite"},"dependencies":{"@deck.gl/core":"9.4","@deck.gl/layers":"9.4","@deck.gl/mapbox":"9.4","d3":"^7.9.2","maplibre-gl":"^5.24.2","react":"^19.3.1","react-dom":"^19.3.1"},"devDependencies":{"@types/d3":"^7.4.3","@types/react":"^19.3.3","@types/react-dom":"^19.3.0","@vitejs/plugin-react":"^6.3.1","typescript":"^7.0.2","vite":"^8.4.2"}}
+{
+  "name": "baywheels-dashboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@deck.gl/core": "9.4",
+    "@deck.gl/layers": "9.4",
+    "@deck.gl/mapbox": "9.4",
+    "d3": "^7.9.2",
+    "maplibre-gl": "^5.24.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/d3": "^7.4.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}

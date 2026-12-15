@@ -19,7 +19,6 @@ b{font-weight:600}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--saa);outline-offset:2px;border-radius:4px}
 .boot{margin:0;padding:40vh 24px 0;text-align:center;color:var(--dim)}
-.nb{white-space:nowrap}
 .cost b,.brow b,.figs b,.rank b,.ctip em,.tick,.params dd,.answer em{font-variant-numeric:tabular-nums}
 
 /* Floating panels over the map: plain white cards with a soft shadow. */

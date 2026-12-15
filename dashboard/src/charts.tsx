@@ -19,20 +19,18 @@ export type Series = { key: string; label: string; color: string; dash?: boolean
  * Line chart over categorical x (equally spaced), labelled at line ends, with a
  * crosshair tooltip that lists every series at the nearest x.
  */
-export function LineChart({ xs, series, yFmt, xFmt = String, height = 260, yLabel, xLabel, logX = false, zero = true }: {
+export function LineChart({ xs, series, yFmt, xFmt = String, height = 260, yLabel, xLabel, zero = true }: {
   xs: (string | number)[]; series: Series[]; yFmt: (v: number) => string; xFmt?: (v: any) => string
-  height?: number; yLabel?: string; xLabel?: string; logX?: boolean; zero?: boolean
+  height?: number; yLabel?: string; xLabel?: string; zero?: boolean
 }) {
   const [ref, w] = useWidth<HTMLDivElement>()
   const [hi, setHi] = useState<number | null>(null)
   const m = { t: 22, r: w < 480 ? 104 : 128, b: xLabel ? 50 : 30, l: 56 }
   const all = series.flatMap(s => s.values.filter((v): v is number => v != null))
   const y = d3.scaleLinear().domain([zero ? 0 : (d3.min(all) ?? 0) * 0.92, (d3.max(all) ?? 1) * 1.06]).nice().range([height - m.b, m.t])
-  const xv = xs.map(Number)
-  const x = logX
-    ? d3.scaleLog().domain(d3.extent(xv) as [number, number]).range([m.l, w - m.r])
-    : d3.scalePoint<number>().domain(xs.map((_, i) => i)).range([m.l, w - m.r])
-  const px = (i: number) => (logX ? (x as d3.ScaleLogarithmic<number, number>)(xv[i]) : (x as d3.ScalePoint<number>)(i)!)
+  // Categories are evenly spaced, whatever their values (days, K values, crew sizes).
+  const x = d3.scalePoint<number>().domain(xs.map((_, i) => i)).range([m.l, w - m.r])
+  const px = (i: number) => x(i)!
   const line = (vals: (number | null)[]) =>
     d3.line<number | null>().defined(v => v != null).x((_, i) => px(i)).y(v => y(v!)).curve(d3.curveMonotoneX)(vals) ?? ''
 
